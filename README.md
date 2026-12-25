@@ -156,7 +156,7 @@ A fake "IT Support" e-mail is sent from Kali to the test mailbox `alice`. Alice 
 | Honeypot connections from Kali raised Wazuh rule 100101 | Verified, screenshot |
 | Four custom Suricata rules fired in a live check on `ubuntu-ws` | Verified, screenshot |
 | Threaded honeypot unaffected by a silent client (12.8 ms median for 50 clients) | Recorded console output |
-| Custom Suricata alerts from pfSense arriving in Wazuh, port-scan rule, blocking mode | Not verified |
+| Custom Suricata alerts from pfSense arriving in Wazuh, port-scan rule, blocking mode | Verified |
 
 The full table, with what each status means, is in [Testing and results](docs/testing-and-results.md).
 
@@ -164,11 +164,11 @@ The full table, with what each status means, is in [Testing and results](docs/te
 
 | Member | Responsibilities |
 |---|---|
-| Ziad | Network infrastructure, pfSense, WireGuard, integration |
-| Yahya | Web and mail services, incident simulation |
-| Youssef | Suricata, log analyzer, workstations |
-| Yassine | Python honeypot, sockets, multithreading |
-| Mehdi | Wazuh, SIEM, centralized monitoring, file integrity monitoring |
+| Yassine AQASBI | Python honeypot, sockets, multithreading |
+| Ziad ZOUHRI | Network infrastructure, pfSense, WireGuard, integration |
+| Yahya KHALDOUN | Web and mail services, incident simulation |
+| Youssef OUCHAKHE | Suricata, log analyzer, workstations |
+| Mehdi IDLMALK | Wazuh, SIEM, centralized monitoring, file integrity monitoring |
 
 ## Ethical and legal considerations
 
