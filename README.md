@@ -1,8 +1,24 @@
+<div align="center">
+
 # Offensive & Defensive Security Lab
+
+[![CI](https://github.com/Lucky-Roux-007/offensive-defensive-security-lab/actions/workflows/checks.yml/badge.svg)](https://github.com/Lucky-Roux-007/offensive-defensive-security-lab/actions/workflows/checks.yml)
+[![License](https://img.shields.io/github/license/Lucky-Roux-007/offensive-defensive-security-lab?color=green)](LICENSE)
+![Last Commit](https://img.shields.io/github/last-commit/Lucky-Roux-007/offensive-defensive-security-lab)
+![Repo Size](https://img.shields.io/github/repo-size/Lucky-Roux-007/offensive-defensive-security-lab)
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![pfSense](https://img.shields.io/badge/pfSense-212121?style=for-the-badge&logo=pfsense&logoColor=white)
+![WireGuard](https://img.shields.io/badge/WireGuard-88171A?style=for-the-badge&logo=wireguard&logoColor=white)
+![Suricata](https://img.shields.io/badge/Suricata-EF3B2D?style=for-the-badge)
+![Wazuh](https://img.shields.io/badge/Wazuh-005571?style=for-the-badge)
+![Ubuntu](https://img.shields.io/badge/Ubuntu-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)
 
 Five laptops, three network zones and one question — can we trace a simulated incident from a mailbox to the security dashboard?
 
-[Quick start](#quick-start) · [Case study](docs/case-study.md) · [Test evidence](docs/testing-and-results.md) · [Build the lab](docs/installation.md)
+**[Quick Start](#quick-start) · [Case Study](docs/case-study.md) · [Test Evidence](docs/testing-and-results.md) · [Build the Lab](docs/installation.md)**
+
+</div>
 
 ![Network topology showing the WAN, pfSense and WireGuard connections to the DMZ and LAN](assets/diagrams/network.svg)
 
