@@ -94,4 +94,5 @@ The [incident review](docs/case-study.md) follows the dashboard timeline and exp
 
 ## License
 
-No license has been chosen. Until the project owners add one, all rights are reserved and reuse needs their permission.
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE) file for details.
