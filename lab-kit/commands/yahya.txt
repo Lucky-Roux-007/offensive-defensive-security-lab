@@ -1,0 +1,277 @@
+##############################################################################
+# UPDATED 22 Dec 2026. The LAN is now 192.168.50.x (Wazuh = 192.168.50.50).
+# There are no switches. Skip every step about VirtualBox networks, cables or
+# Bridged adapters until Ziad sends the new Wi-Fi connection instructions.
+##############################################################################
+
+COMMANDS FOR YAHYA - Web, Mail and Simulation
+Same order as the guide. Copy one line at a time.
+
+
+======================================================================
+CHAPTER 1. What you are building, in plain words
+======================================================================
+
+## Your tasks
+
+======================================================================
+CHAPTER 2. Lab facts that everyone shares
+======================================================================
+
+## Addresses
+
+## Three networks, five computers
+
+## What may talk to what
+
+## Versions
+
+## Accounts and passwords
+
+## The lab kit
+
+======================================================================
+CHAPTER 3. Prepare your computer
+======================================================================
+
+## Install VirtualBox
+
+## Create the WAN network
+# (on your own computer)
+VBoxManage natnetwork add --netname LabWAN --network "10.0.0.0/24" --enable --dhcp off
+
+## The three network names
+
+======================================================================
+CHAPTER 4. Create the web server machine (task D1)
+======================================================================
+
+## Create the VM
+
+## Install Ubuntu Server
+
+## Connect from your own terminal and copy the kit
+# (on your own computer)
+scp -P 2210 -r lab-kit labadmin@127.0.0.1:~
+ssh -p 2210 labadmin@127.0.0.1
+
+## Update, set the address, set the clock
+# (in the VM)
+sudo apt update && sudo apt upgrade -y
+sudo cp ~/lab-kit/2-yahya-services/netplan-web.yaml /etc/netplan/60-lab.yaml
+sudo chmod 600 /etc/netplan/60-lab.yaml
+sudo netplan apply
+ip -4 -brief address
+# (in the VM)
+sudo timedatectl set-timezone Africa/Casablanca
+sudo mkdir -p /etc/systemd/timesyncd.conf.d
+printf '[Time]\nNTP=172.16.0.1\n' | sudo tee /etc/systemd/timesyncd.conf.d/lab.conf
+sudo systemctl restart systemd-timesyncd
+
+## Install the Wazuh agent now, while you still have Internet
+# (in the VM)
+sudo bash ~/lab-kit/0-shared/install-agent.sh
+
+======================================================================
+CHAPTER 5. Set up Apache and HTTPS (tasks D1 and D2)
+======================================================================
+
+## Install Apache and copy the site
+# (in the VM)
+sudo apt install -y apache2 openssl curl
+sudo mkdir -p /var/www/lab
+sudo cp -r ~/lab-kit/2-yahya-services/site/. /var/www/lab/
+ls -R /var/www/lab
+
+## Create the certificate
+# (in the VM)
+sudo mkdir -p /etc/ssl/lab
+sudo openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 365 -keyout /etc/ssl/lab/web.key -out /etc/ssl/lab/web.crt -subj "/C=MA/O=Secure Network Lab/CN=web.lab.test" -addext "subjectAltName=DNS:web.lab.test,IP:172.16.0.10"
+sudo chmod 600 /etc/ssl/lab/web.key
+# (in the VM)
+sudo openssl x509 -in /etc/ssl/lab/web.crt -noout -subject -issuer -dates -ext subjectAltName -fingerprint -sha256
+
+## Switch on the site
+# (in the VM)
+sudo cp ~/lab-kit/2-yahya-services/lab-web.conf /etc/apache2/sites-available/lab-web.conf
+sudo a2enmod ssl
+sudo a2dissite 000-default
+sudo a2ensite lab-web
+sudo apache2ctl configtest
+sudo systemctl restart apache2
+
+## Test it on the machine itself
+# (in the VM)
+curl -sI http://172.16.0.10/ | head -3
+curl -sk https://172.16.0.10/ | grep "<h1>"
+curl -s http://172.16.0.10/awareness/ | grep "<h1>"
+curl -s https://172.16.0.10/ ; echo "curl exit code: $?"
+curl -s --cacert /etc/ssl/lab/web.crt --resolve web.lab.test:443:172.16.0.10 -o /dev/null -w "%{http_code}\n" https://web.lab.test/
+
+======================================================================
+CHAPTER 6. Create the mail server machine (task D3)
+======================================================================
+
+## Create the VM
+
+## Install Ubuntu Server
+
+## Connect from your own terminal and copy the kit
+# (on your own computer)
+scp -P 2212 -r lab-kit labadmin@127.0.0.1:~
+ssh -p 2212 labadmin@127.0.0.1
+
+## Update, set the address, set the clock
+# (in the VM)
+sudo apt update && sudo apt upgrade -y
+sudo cp ~/lab-kit/2-yahya-services/netplan-mail.yaml /etc/netplan/60-lab.yaml
+sudo chmod 600 /etc/netplan/60-lab.yaml
+sudo netplan apply
+ip -4 -brief address
+# (in the VM)
+sudo timedatectl set-timezone Africa/Casablanca
+sudo mkdir -p /etc/systemd/timesyncd.conf.d
+printf '[Time]\nNTP=172.16.0.1\n' | sudo tee /etc/systemd/timesyncd.conf.d/lab.conf
+sudo systemctl restart systemd-timesyncd
+
+## Install the Wazuh agent now, while you still have Internet
+# (in the VM)
+sudo bash ~/lab-kit/0-shared/install-agent.sh
+
+======================================================================
+CHAPTER 7. Set up the mail server (task D3)
+======================================================================
+
+## Install
+# (in the VM)
+echo "postfix postfix/main_mailer_type select Local only" | sudo debconf-set-selections
+echo "postfix postfix/mailname string lab.test" | sudo debconf-set-selections
+sudo DEBIAN_FRONTEND=noninteractive apt install -y postfix dovecot-imapd
+
+## Configure Postfix
+# (in the VM)
+sudo bash ~/lab-kit/2-yahya-services/postfix-setup.sh
+sudo systemctl restart postfix
+
+## Configure Dovecot
+# (in the VM)
+sudo cp ~/lab-kit/2-yahya-services/99-lab.conf /etc/dovecot/conf.d/99-lab.conf
+sudo doveconf -n > /dev/null && echo "configuration OK"
+sudo systemctl restart dovecot
+
+## Create the two test mailboxes
+# (in the VM)
+sudo useradd -m -s /usr/sbin/nologin alice
+sudo useradd -m -s /usr/sbin/nologin bob
+echo "alice:<LAB_PASSWORD>" | sudo chpasswd
+echo "bob:<LAB_PASSWORD>" | sudo chpasswd
+
+## Test
+# (in the VM)
+sudo apt install -y swaks
+sudo ss -ltnp | grep -E ":25 |:143 "
+swaks --server 172.16.0.12 --from bob@lab.test --to alice@lab.test | tail -4
+curl -sk --ssl-reqd --user "alice:<LAB_PASSWORD>" "imap://172.16.0.12/INBOX;MAILINDEX=1" | head -12
+swaks --server 172.16.0.12 --from bob@lab.test --to someone@example.com | grep "<\*\*"
+
+======================================================================
+CHAPTER 8. Build the Kali machine (task D4)
+======================================================================
+# (on Kali)
+sudo apt update
+sudo apt install -y swaks nmap curl netcat-openbsd
+passwd
+# (on Kali)
+cd ~/lab-kit/0-shared
+sudo bash kali-network.sh wan
+
+======================================================================
+CHAPTER 9. Rehearse the scenario alone (tasks D5 and D6)
+======================================================================
+# (on Kali)
+sudo nmcli device set eth0 managed no
+sudo ip addr flush dev eth0
+sudo ip addr add 172.16.0.99/24 dev eth0
+sudo ip link set eth0 up
+cd ~/lab-kit/2-yahya-services
+bash send_awareness.sh
+# (in the VM)
+sudo journalctl -t postfix/cleanup --since "10 minutes ago" | grep X-Lab-Test
+
+## The marker script
+# (on Kali)
+python3 marker.py
+# (in the VM)
+sudo grep SIM-TEST /var/log/apache2/access.log
+
+======================================================================
+CHAPTER 10. Connect your computer to the team network (week 5)
+======================================================================
+
+## Before the day
+
+## Step 1: take your PC itself off the wire
+# (on your own computer)
+sudo nmcli connection add type ethernet ifname enp3s0 con-name lab-wire ipv4.method disabled ipv6.method disabled
+sudo nmcli connection up lab-wire
+
+## Step 2: change two settings in each VM
+
+## Step 3: plug in and check
+# (in the VM)
+cd ~/lab-kit/0-shared
+sudo python3 link_check.py dmz
+
+## Give Kali to Ziad
+
+======================================================================
+CHAPTER 11. Run the real scenario (task D7, week 6)
+======================================================================
+
+## Prepare the workstation mail program
+# (in the VM)
+curl -sk --ssl-reqd --user "alice:<LAB_PASSWORD>" "imap://mail.lab.test/INBOX;MAILINDEX=1"
+
+## Before you start
+
+## The run sheet
+
+## Build the timeline
+# (in the VM)
+sudo journalctl -t postfix/cleanup -t postfix/local --since today | grep alice
+sudo journalctl -t dovecot --since today | grep Login
+sudo grep -E "awareness|SIM-TEST" /var/log/apache2/access.log
+
+## If a trace is missing
+
+======================================================================
+CHAPTER 12. How to prevent it in real life
+======================================================================
+
+======================================================================
+CHAPTER 13. Evidence you must keep
+======================================================================
+
+======================================================================
+CHAPTER 14. Your sections of the report
+======================================================================
+
+## Section 4: what to write
+
+## Section 9: what to write
+
+## Limits you should admit
+
+======================================================================
+CHAPTER 15. Your part of the presentation
+======================================================================
+
+## Questions you may get
+
+======================================================================
+CHAPTER 16. Final checklist
+======================================================================
+
+======================================================================
+CHAPTER 17. Where the facts come from
+======================================================================

@@ -1,0 +1,7 @@
+time (local),step,source,destination,what happened,mail or Apache log,Suricata alert (SID),Wazuh rule ID,evidence file
+,1,Kali 10.0.0.5,Mail 172.16.0.12:25,Awareness e-mail delivered,,9000003,100132 and 100112,
+,2,Workstation 192.168.50.30,Mail 172.16.0.12:143,Alice reads the e-mail,,"(encrypted, none expected)",,
+,3,Workstation 192.168.50.30,Web 172.16.0.10:80,Alice opens the awareness page,,9000005,100131 and 100112,
+,4,Workstation 192.168.50.30,Web 172.16.0.10:80,Marker script sends 5 fictional events,,9000001,100130 and 100112,
+,5,Kali 10.0.0.5,Honeypot 172.16.0.11:22,Connections to the fake SSH service,,9000002,100101 and 100112,
+,6,Kali 10.0.0.5,Web 172.16.0.10:1-100,Small port scan of our own server,,9000004,"100121 or 100122, and 100112",

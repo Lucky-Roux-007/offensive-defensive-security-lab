@@ -1,0 +1,173 @@
+##############################################################################
+# UPDATED 22 Dec 2026. The LAN is now 192.168.50.x (Wazuh = 192.168.50.50).
+# There are no switches. Skip every step about VirtualBox networks, cables or
+# Bridged adapters until Ziad sends the new Wi-Fi connection instructions.
+##############################################################################
+
+COMMANDS FOR ZIAD - Network and Firewall
+Same order as the guide. Copy one line at a time.
+
+
+======================================================================
+CHAPTER 1. What you are building, in plain words
+======================================================================
+
+## Your tasks
+
+======================================================================
+CHAPTER 2. Lab facts that everyone shares
+======================================================================
+
+## Addresses
+
+## Three networks, five computers
+
+## What may talk to what
+
+## Versions
+
+## Accounts and passwords
+
+## The lab kit
+
+======================================================================
+CHAPTER 3. Prepare your computer
+======================================================================
+
+## Install VirtualBox
+
+## Create the WAN network
+# (on your own computer)
+VBoxManage natnetwork add --netname LabWAN --network "10.0.0.0/24" --enable --dhcp off
+
+## The three network names
+
+======================================================================
+CHAPTER 4. Install pfSense
+======================================================================
+
+## Download the installer
+
+## Create the VM
+
+## Go through the installer
+
+======================================================================
+CHAPTER 5. Set up pfSense
+======================================================================
+
+## Get a machine with a browser
+
+## First login and wizard
+
+## Four settings that prevent strange problems
+
+## Create the DMZ interface
+
+## Names for the servers
+# (on Kali)
+ping -c2 192.168.50.1
+nslookup web.lab.test
+curl -sI https://www.pfsense.org | head -1
+
+======================================================================
+CHAPTER 6. Write the firewall rules
+======================================================================
+
+## First, the aliases
+
+## How to add one rule
+
+## WAN tab (task N4)
+
+## LAN tab (task N5)
+
+## DMZ tab (task N6)
+
+======================================================================
+CHAPTER 7. Test every rule (task N8)
+======================================================================
+
+## Give your three Kali machines their roles
+# (on Kali)
+sudo bash kali-network.sh standin-dmz     # in kali-dmz
+sudo bash kali-network.sh standin-lan     # in kali-lan
+sudo bash kali-network.sh wan             # in kali-wan
+
+## Start the stand-ins
+# (on Kali)
+sudo python3 standin.py dmz     # in kali-dmz, leave it running
+sudo python3 standin.py lan     # in kali-lan, leave it running
+
+## Run the three tests
+# (on Kali)
+python3 zone_test.py wan        # in kali-wan
+python3 zone_test.py lan        # in kali-lan
+python3 zone_test.py dmz        # in kali-dmz
+
+## Read the results correctly
+
+## If a test fails
+
+======================================================================
+CHAPTER 8. Send the logs to Wazuh (task N7)
+======================================================================
+
+## Give Youssef a practice copy
+
+======================================================================
+CHAPTER 9. Connect the five computers and lead the integration (week 5)
+======================================================================
+
+## What to get in week 1
+
+## Memory: what runs where
+
+## Prepare your own PC
+# (on your own computer)
+sudo nmcli connection add type ethernet ifname enp3s0 con-name lab-dmz ipv4.method disabled ipv6.method disabled
+sudo nmcli connection add type ethernet ifname enx00e04c000001 con-name lab-lan ipv4.method disabled ipv6.method disabled
+sudo nmcli connection up lab-dmz
+sudo nmcli connection up lab-lan
+
+## Plug in the cables
+
+## Before the session
+
+## The order
+
+## If something does not work
+
+## On the day of the presentation
+
+======================================================================
+CHAPTER 10. Draw the topology diagram
+======================================================================
+
+======================================================================
+CHAPTER 11. Evidence you must keep
+======================================================================
+
+======================================================================
+CHAPTER 12. Your sections of the report
+======================================================================
+
+## Section 2: what to write
+
+## Section 3: what to write
+
+## Limits you should admit
+
+======================================================================
+CHAPTER 13. Your part of the presentation
+======================================================================
+
+## Questions you may get
+
+======================================================================
+CHAPTER 14. Final checklist
+======================================================================
+
+======================================================================
+CHAPTER 15. Where the facts come from
+======================================================================

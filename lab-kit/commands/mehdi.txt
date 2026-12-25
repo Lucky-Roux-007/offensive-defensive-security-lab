@@ -1,0 +1,246 @@
+##############################################################################
+# UPDATED 22 Dec 2026. The LAN is now 192.168.50.x (Wazuh = 192.168.50.50).
+# There are no switches. Skip every step about VirtualBox networks, cables or
+# Bridged adapters until Ziad sends the new Wi-Fi connection instructions.
+##############################################################################
+
+COMMANDS FOR MEHDI - Wazuh Monitoring
+Same order as the guide. Copy one line at a time.
+
+
+======================================================================
+CHAPTER 1. What you are building, in plain words
+======================================================================
+
+## Your tasks
+
+======================================================================
+CHAPTER 2. Lab facts that everyone shares
+======================================================================
+
+## Addresses
+
+## Three networks, five computers
+
+## What may talk to what
+
+## Versions
+
+## Accounts and passwords
+
+## The lab kit
+
+======================================================================
+CHAPTER 3. Prepare your computer
+======================================================================
+
+## Install VirtualBox
+
+## The three network names
+
+======================================================================
+CHAPTER 4. Create the server machine (task W1)
+======================================================================
+
+## Create the VM
+
+## Install Ubuntu Server
+
+## Connect from your own terminal and copy the kit
+# (on your own computer)
+scp -P 2250 -r lab-kit labadmin@127.0.0.1:~
+ssh -p 2250 labadmin@127.0.0.1
+
+## Update, set the address, set the clock
+# (in the VM)
+sudo apt update && sudo apt upgrade -y
+sudo cp ~/lab-kit/5-mehdi-wazuh/netplan-wazuh.yaml /etc/netplan/60-lab.yaml
+sudo chmod 600 /etc/netplan/60-lab.yaml
+sudo netplan apply
+ip -4 -brief address
+# (in the VM)
+sudo timedatectl set-timezone Africa/Casablanca
+sudo mkdir -p /etc/systemd/timesyncd.conf.d
+printf '[Time]\nNTP=192.168.50.1\n' | sudo tee /etc/systemd/timesyncd.conf.d/lab.conf
+sudo systemctl restart systemd-timesyncd
+
+## Two things that are special for this machine
+# (in the VM)
+df -h /
+sudo lvextend -r -l +100%FREE /dev/ubuntu-vg/ubuntu-lv
+df -h /
+
+======================================================================
+CHAPTER 5. Install Wazuh (task W1)
+======================================================================
+
+## Install
+# (in the VM)
+cd ~
+curl -sO https://packages.wazuh.com/4.14/wazuh-install.sh
+sudo bash ./wazuh-install.sh -a 2>&1 | tee install.log
+# (in the VM)
+sudo tar -O -xvf wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt
+
+## Stop automatic upgrades
+# (in the VM)
+sudo sed -i "s/^deb /#deb /" /etc/apt/sources.list.d/wazuh.list
+sudo apt update
+sudo /var/ossec/bin/wazuh-control info
+
+## Open the dashboard
+# (in the VM)
+sudo systemctl status wazuh-manager wazuh-indexer wazuh-dashboard filebeat --no-pager | grep -E "●|Active"
+
+======================================================================
+CHAPTER 6. Teach Wazuh our logs (tasks W4, W5)
+======================================================================
+
+## Accept logs from pfSense
+# (in the VM)
+sudo cp /var/ossec/etc/ossec.conf ~/ossec.conf.backup
+sudo nano /var/ossec/etc/ossec.conf
+
+## Install the decoders and rules
+# (in the VM)
+cd ~/lab-kit/5-mehdi-wazuh
+sudo cp local_decoder.xml /var/ossec/etc/decoders/local_decoder.xml
+sudo cp local_rules.xml /var/ossec/etc/rules/local_rules.xml
+sudo chown wazuh:wazuh /var/ossec/etc/decoders/local_decoder.xml /var/ossec/etc/rules/local_rules.xml
+sudo chmod 660 /var/ossec/etc/decoders/local_decoder.xml /var/ossec/etc/rules/local_rules.xml
+sudo /var/ossec/bin/wazuh-analysisd -t && echo "configuration OK"
+sudo systemctl restart wazuh-manager
+sudo ss -lnup | grep ":514 "
+
+## Test every rule with sample lines
+# (in the VM)
+cat ~/lab-kit/5-mehdi-wazuh/test-lines.txt
+sudo /var/ossec/bin/wazuh-logtest
+
+## Understand the decoders
+
+## Understand the rules
+
+======================================================================
+CHAPTER 7. Prepare the agents (tasks W2, W3)
+======================================================================
+
+## How it works
+
+## Create the groups
+# (in the VM)
+cd ~/lab-kit/5-mehdi-wazuh/groups
+for g in web honeypot workstation; do
+  sudo /var/ossec/bin/agent_groups -a -g $g -q
+  sudo cp $g/agent.conf /var/ossec/etc/shared/$g/agent.conf
+  sudo chown wazuh:wazuh /var/ossec/etc/shared/$g/agent.conf
+  sudo chmod 660 /var/ossec/etc/shared/$g/agent.conf
+done
+sudo /var/ossec/bin/verify-agent-conf
+sudo /var/ossec/bin/agent_groups -l
+
+## Practise with one small test machine
+# (in the VM)
+sudo /var/ossec/bin/agent_control -l
+
+## Send a fake pfSense line
+# (in the VM)
+sudo ip addr add 192.168.50.1/24 dev enp0s3
+printf '<134>%s filterlog[34567]: 4,,,1000000103,em0,match,block,in,4,0x0,,64,1234,0,DF,6,tcp,60,10.0.0.5,192.168.50.50,41000,443,0,S,1234567,,64240,,mss;sackOK' "$(date '+%b %e %H:%M:%S')" | nc -u -w1 -s 192.168.50.1 192.168.50.50 514
+sudo ip addr del 192.168.50.1/24 dev enp0s3
+# (in the VM)
+sudo grep '"id":"100121"' /var/ossec/logs/alerts/alerts.json | tail -1
+
+======================================================================
+CHAPTER 8. File integrity monitoring (task W6)
+======================================================================
+
+## Try it with the test machine
+# (in the VM)
+sudo mkdir -p /srv/fim-test
+# (in the VM)
+sudo /var/ossec/bin/agent_groups -a -i 001 -g workstation -q
+sudo /var/ossec/bin/agent_groups -S -i 001
+# (in the VM)
+sudo grep -E "File integrity monitoring (scan ended|real-time)|Real-time file integrity" /var/ossec/logs/ossec.log | tail -3
+# (in the VM)
+echo "first version" | sudo tee /srv/fim-test/report.txt
+echo "changed line" | sudo tee -a /srv/fim-test/report.txt
+sudo rm /srv/fim-test/report.txt
+
+======================================================================
+CHAPTER 9. Connect your computer to the team network (week 5)
+======================================================================
+
+## Before the day
+
+## Step 1: take your PC itself off the wire
+# (on your own computer)
+sudo nmcli connection add type ethernet ifname enp3s0 con-name lab-wire ipv4.method disabled ipv6.method disabled
+sudo nmcli connection up lab-wire
+
+## Step 2: change two settings in each VM
+
+## Step 3: plug in and check
+# (in the VM)
+cd ~/lab-kit/0-shared
+sudo python3 link_check.py lan
+
+## Your own window to the dashboard
+
+## Remove the practice agent
+
+## Integration day
+# (in the VM)
+sudo /var/ossec/bin/agent_groups -a -i <number of web> -g web -q
+sudo /var/ossec/bin/agent_groups -a -i <number of honeypot> -g honeypot -q
+sudo /var/ossec/bin/agent_groups -a -i <number of ubuntu-ws> -g workstation -q
+sudo /var/ossec/bin/agent_groups -a -i <number of windows-ws> -g workstation -q
+
+## If something is missing
+
+======================================================================
+CHAPTER 10. Explain the machinery (task W7)
+======================================================================
+
+## Collect evidence on your own server
+# (in the VM)
+ps -T -p $(pidof wazuh-analysisd) | wc -l
+ps -T -p $(pidof wazuh-remoted) | wc -l
+nproc
+sudo grep -E "^analysisd.*threads" /var/ossec/etc/internal_options.conf
+sudo grep -E "events_received|events_processed|events_dropped|event_queue_usage" /var/ossec/var/run/wazuh-analysisd.state
+
+======================================================================
+CHAPTER 11. Keep the evidence (task W8)
+======================================================================
+
+======================================================================
+CHAPTER 12. Assemble the slides (task W8)
+======================================================================
+
+======================================================================
+CHAPTER 13. Evidence you must keep
+======================================================================
+
+======================================================================
+CHAPTER 14. Your sections of the report
+======================================================================
+
+## Section 8: what to write
+
+## Section 11: what to write
+
+======================================================================
+CHAPTER 15. Your part of the presentation
+======================================================================
+
+## Questions you may get
+
+======================================================================
+CHAPTER 16. Final checklist
+======================================================================
+
+======================================================================
+CHAPTER 17. Where the facts come from
+======================================================================

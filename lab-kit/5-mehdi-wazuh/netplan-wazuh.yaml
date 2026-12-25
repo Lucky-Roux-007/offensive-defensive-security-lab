@@ -1,0 +1,22 @@
+# Wazuh server  ->  copy to /etc/netplan/60-lab.yaml
+# enp0s3 = Adapter 1 = the lab network (static address, always used)
+# enp0s8 = Adapter 2 = temporary NAT for installing packages (removed before integration)
+network:
+  version: 2
+  ethernets:
+    enp0s3:
+      dhcp4: false
+      dhcp6: false
+      link-local: []
+      addresses: [192.168.50.50/24]
+      routes:
+        - to: default
+          via: 192.168.50.1
+          metric: 200
+      nameservers:
+        addresses: [192.168.50.1]
+        search: [lab.test]
+    enp0s8:
+      dhcp4: true
+      dhcp6: false
+      optional: true

@@ -1,0 +1,210 @@
+##############################################################################
+# UPDATED 22 Dec 2026. The LAN is now 192.168.50.x (Wazuh = 192.168.50.50).
+# There are no switches. Skip every step about VirtualBox networks, cables or
+# Bridged adapters until Ziad sends the new Wi-Fi connection instructions.
+##############################################################################
+
+COMMANDS FOR YASSINE - Honeypot and Report
+Same order as the guide. Copy one line at a time.
+
+
+======================================================================
+CHAPTER 1. What you are building, in plain words
+======================================================================
+
+## Your tasks
+
+======================================================================
+CHAPTER 2. Lab facts that everyone shares
+======================================================================
+
+## Addresses
+
+## Three networks, five computers
+
+## What may talk to what
+
+## Versions
+
+## Accounts and passwords
+
+## The lab kit
+
+======================================================================
+CHAPTER 3. Understand the network programming
+======================================================================
+
+## The words
+
+## The life of a TCP server
+
+## Why threads
+
+======================================================================
+CHAPTER 4. Run it on your laptop (tasks H2, H3, H7)
+======================================================================
+
+## Start it in practice mode
+# (on your own computer)
+cd lab-kit/4-yassine-honeypot
+python3 honeypot.py --dev
+# (on your own computer)
+nc 127.0.0.1 2121          # type: USER test   then Enter
+curl http://127.0.0.1:8080/hello
+
+## The proof: several clients at once
+# (on your own computer)
+python3 multi_client_test.py 127.0.0.1 2121 --log events.json
+# (on your own computer)
+python3 multi_client_test.py 127.0.0.1 2199
+
+======================================================================
+CHAPTER 5. Understand every part of the program
+======================================================================
+
+## The structure
+
+## The decisions, and why
+
+## The log format (task H1)
+
+## Safety (task H6)
+
+======================================================================
+CHAPTER 6. Build the honeypot machine (task H5)
+======================================================================
+
+## Install VirtualBox
+
+## The three network names
+
+## Create the VM
+
+## Install Ubuntu Server
+
+## Connect from your own terminal and copy the kit
+# (on your own computer)
+scp -P 2211 -r lab-kit labadmin@127.0.0.1:~
+ssh -p 2211 labadmin@127.0.0.1
+
+## Update, set the address, set the clock
+# (in the VM)
+sudo apt update && sudo apt upgrade -y
+sudo cp ~/lab-kit/4-yassine-honeypot/netplan-honeypot.yaml /etc/netplan/60-lab.yaml
+sudo chmod 600 /etc/netplan/60-lab.yaml
+sudo netplan apply
+ip -4 -brief address
+# (in the VM)
+sudo timedatectl set-timezone Africa/Casablanca
+sudo mkdir -p /etc/systemd/timesyncd.conf.d
+printf '[Time]\nNTP=172.16.0.1\n' | sudo tee /etc/systemd/timesyncd.conf.d/lab.conf
+sudo systemctl restart systemd-timesyncd
+
+## Install the Wazuh agent now, while you still have Internet
+# (in the VM)
+sudo bash ~/lab-kit/0-shared/install-agent.sh
+
+======================================================================
+CHAPTER 7. Install the honeypot as a service (tasks H4, H5)
+======================================================================
+
+## Free port 22
+# (in the VM)
+echo "Port 2222" | sudo tee /etc/ssh/sshd_config.d/10-lab-port.conf
+sudo systemctl daemon-reload
+sudo systemctl restart ssh.socket
+sudo ss -ltnp | grep -E ":22 |:2222 "
+
+## Create the user, the folders and the certificate
+# (in the VM)
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin honeypot
+sudo mkdir -p /opt/honeypot /etc/honeypot
+sudo cp ~/lab-kit/4-yassine-honeypot/honeypot.py /opt/honeypot/
+sudo openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 365 -keyout /etc/honeypot/honeypot.key -out /etc/honeypot/honeypot.crt -subj "/CN=honeypot.lab.test"
+sudo chown root:honeypot /etc/honeypot/honeypot.key
+sudo chmod 640 /etc/honeypot/honeypot.key
+
+## Install the service
+# (in the VM)
+sudo cp ~/lab-kit/4-yassine-honeypot/honeypot.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now honeypot
+systemctl status honeypot --no-pager
+sudo ss -ltnp | grep python3
+
+## Test inside the VM
+# (in the VM)
+cd ~/lab-kit/4-yassine-honeypot
+python3 multi_client_test.py 172.16.0.11 21
+curl -s http://172.16.0.11/test
+curl -sk https://172.16.0.11/test
+echo "SSH-2.0-test" | nc -q1 172.16.0.11 22
+sudo tail -n 3 /var/log/honeypot/events.json
+
+## If it does not start
+
+======================================================================
+CHAPTER 8. Connect your computer to the team network (week 5)
+======================================================================
+
+## Before the day
+
+## Step 1: take your PC itself off the wire
+# (on your own computer)
+sudo nmcli connection add type ethernet ifname enp3s0 con-name lab-wire ipv4.method disabled ipv6.method disabled
+sudo nmcli connection up lab-wire
+
+## Step 2: change two settings in each VM
+
+## Step 3: plug in and check
+# (in the VM)
+cd ~/lab-kit/0-shared
+sudo python3 link_check.py dmz
+
+## Integration day
+
+======================================================================
+CHAPTER 9. Assemble the report (task H8)
+======================================================================
+
+## Set it up in week 1
+
+## The calendar
+
+## Rules to send to the team
+
+## If somebody does not deliver
+
+## Final check before handing in
+
+======================================================================
+CHAPTER 10. Evidence you must keep
+======================================================================
+
+======================================================================
+CHAPTER 11. Your sections of the report
+======================================================================
+
+## Section 1: what to write
+
+## Section 6: what to write
+
+## Limits you should admit
+
+======================================================================
+CHAPTER 12. Your part of the presentation
+======================================================================
+
+## Questions you may get
+
+======================================================================
+CHAPTER 13. Final checklist
+======================================================================
+
+======================================================================
+CHAPTER 14. The honeypot, complete listing
+======================================================================
+
+======================================================================
+CHAPTER 15. The test program, complete listing
+======================================================================

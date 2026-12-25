@@ -1,0 +1,218 @@
+##############################################################################
+# UPDATED 22 Dec 2026. The LAN is now 192.168.50.x (Wazuh = 192.168.50.50).
+# There are no switches. Skip every step about VirtualBox networks, cables or
+# Bridged adapters until Ziad sends the new Wi-Fi connection instructions.
+##############################################################################
+
+COMMANDS FOR YOUSSEF - Suricata and Log Analyzer
+Same order as the guide. Copy one line at a time.
+
+
+======================================================================
+CHAPTER 1. What you are building, in plain words
+======================================================================
+
+## Your tasks
+
+======================================================================
+CHAPTER 2. Lab facts that everyone shares
+======================================================================
+
+## Addresses
+
+## Three networks, five computers
+
+## What may talk to what
+
+## Versions
+
+## Accounts and passwords
+
+## The lab kit
+
+======================================================================
+CHAPTER 3. Prepare your computer
+======================================================================
+
+## Install VirtualBox
+
+## Create the WAN network
+# (on your own computer)
+VBoxManage natnetwork add --netname LabWAN --network "10.0.0.0/24" --enable --dhcp off
+
+## The three network names
+
+======================================================================
+CHAPTER 4. Build the Ubuntu workstation (task S1, first half)
+======================================================================
+# (in the VM)
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y suricata python3-matplotlib curl nmap netcat-openbsd openssh-server
+sudo systemctl disable --now suricata
+sudo mkdir -p /srv/fim-test
+sudo timedatectl set-timezone Africa/Casablanca
+
+## Install the Wazuh agent now, while you still have Internet
+# (in the VM)
+sudo bash ~/lab-kit/0-shared/install-agent.sh
+
+======================================================================
+CHAPTER 5. Test your rules without waiting for anyone (task S3)
+======================================================================
+# (in the VM)
+cd ~/lab-kit/3-youssef-detection
+mkdir -p ~/suricata-test
+suricata -r lab-traffic.pcap -S lab-custom.rules -k none -l ~/suricata-test
+grep -o '\[1:[0-9]*:1\] [^[]*' ~/suricata-test/fast.log | sort | uniq -c
+
+## Understand the five rules
+
+======================================================================
+CHAPTER 6. Install Suricata on pfSense (tasks S2, S3, S4, S6)
+======================================================================
+
+## Install the package
+
+## Choose the rule sources
+
+## Add the WAN interface
+
+## Add the DMZ interface
+
+## Start it
+
+## First alerts
+# (on Kali)
+nc -q1 172.16.0.11 22 <<< "SSH-2.0-test"
+nmap -Pn -T4 -p1-100 172.16.0.10
+# (on Kali)
+curl http://web.lab.test/nids-test.txt
+
+======================================================================
+CHAPTER 7. Test blocking, safely (task S4)
+======================================================================
+
+======================================================================
+CHAPTER 8. Measure the parallel work (task S5)
+======================================================================
+
+## See the threads
+# (in the VM)
+top -aSH -b 60 | grep -i suricata
+grep -h "^runmode" /usr/local/etc/suricata/suricata_*/suricata.yaml
+
+## Measure under light and heavier load
+# (on Kali)
+# light: one request per second, one minute
+for i in $(seq 60); do curl -s -o /dev/null http://172.16.0.10/marker/ok.txt; sleep 1; done
+# heavier: 3000 requests, 20 at a time
+seq 3000 | xargs -P 20 -I{} curl -s -o /dev/null http://172.16.0.10/marker/ok.txt
+
+======================================================================
+CHAPTER 9. Build the Windows workstation (task S1, second half)
+======================================================================
+# (in PowerShell, as administrator)
+Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress
+# (in PowerShell, as administrator)
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 192.168.50.20 -PrefixLength 24 -DefaultGateway 192.168.50.1
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 192.168.50.1
+Rename-Computer -NewName "windows-ws"
+New-Item -ItemType Directory -Path C:\fim-test
+# (in PowerShell, as administrator)
+Invoke-WebRequest -Uri https://packages.wazuh.com/4.x/windows/wazuh-agent-4.14.12-1.msi -OutFile $env:TEMP\wazuh-agent.msi
+msiexec.exe /i $env:TEMP\wazuh-agent.msi /q WAZUH_MANAGER="192.168.50.50"
+Start-Sleep 30
+Start-Service WazuhSvc
+Get-Service WazuhSvc
+
+======================================================================
+CHAPTER 10. The log analyzer (task S7)
+======================================================================
+
+## Run it on the sample
+# (in the VM)
+cd ~/lab-kit/3-youssef-detection
+python3 log_analyzer.py sample_events.json --out results
+
+## Check it by hand
+
+## How it works
+
+## Use it on real data
+# (in the VM)
+python3 log_analyzer.py events.json --ports 2121 2222 8080 8443 --bucket minute --out results-dev
+# (in the VM)
+python3 log_analyzer.py events.json --bucket minute --out results-final
+
+======================================================================
+CHAPTER 11. Keep the validation checklist (task S8)
+======================================================================
+
+======================================================================
+CHAPTER 12. Connect your computer to the team network (week 5)
+======================================================================
+
+## Before the day
+
+## Step 1: take your PC itself off the wire
+# (on your own computer)
+sudo nmcli connection add type ethernet ifname enp3s0 con-name lab-wire ipv4.method disabled ipv6.method disabled
+sudo nmcli connection up lab-wire
+
+## Step 2: change two settings in each VM
+
+## Step 3: plug in and check
+# (in the VM)
+cd ~/lab-kit/0-shared
+sudo python3 link_check.py lan
+
+## Finish the two workstations
+# (in the VM)
+sudo mkdir -p /etc/systemd/timesyncd.conf.d
+printf '[Time]\nNTP=192.168.50.1\n' | sudo tee /etc/systemd/timesyncd.conf.d/lab.conf
+sudo systemctl restart systemd-timesyncd
+ping -c2 192.168.50.1
+curl -sI https://ubuntu.com | head -1
+# (in PowerShell, as administrator)
+Set-Service w32time -StartupType Automatic
+Start-Service w32time
+w32tm /config /manualpeerlist:192.168.50.1 /syncfromflags:manual /update
+w32tm /resync
+ping 192.168.50.1
+route print 0.0.0.0
+
+## Set up Suricata on the official pfSense
+
+======================================================================
+CHAPTER 13. Evidence you must keep
+======================================================================
+
+======================================================================
+CHAPTER 14. Your sections of the report
+======================================================================
+
+## Section 5: what to write
+
+## Section 7: what to write
+
+## Section 10: what to write
+
+## Limits you should admit
+
+======================================================================
+CHAPTER 15. Your part of the presentation
+======================================================================
+
+## Questions you may get
+
+======================================================================
+CHAPTER 16. Final checklist
+======================================================================
+
+======================================================================
+CHAPTER 17. The analyzer, complete listing
+======================================================================
+
+======================================================================
+CHAPTER 18. Where the facts come from
+======================================================================

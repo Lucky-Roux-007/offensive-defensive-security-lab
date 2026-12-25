@@ -1,0 +1,7 @@
+  <!-- pfSense (192.168.50.1) sends its system, firewall and Suricata logs here -->
+  <remote>
+    <connection>syslog</connection>
+    <port>514</port>
+    <protocol>udp</protocol>
+    <allowed-ips>192.168.50.1</allowed-ips>
+  </remote>

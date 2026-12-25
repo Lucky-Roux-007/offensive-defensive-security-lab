@@ -1,0 +1,20 @@
+interface,order,action,protocol,source,destination,destination port,log,description
+WAN,1,Pass,TCP,any,DMZ_WEB,"WEB_PORTS (80, 443)",no,Publish web server
+WAN,2,Pass,TCP,any,DMZ_MAIL,"MAIL_PORTS (25, 143)",no,Publish mail server
+WAN,3,Pass,TCP,any,DMZ_HONEYPOT,22,no,Publish honeypot SSH
+WAN,4,Block,any,any,any,any,YES,Block everything else from WAN
+LAN,1,Pass,TCP,LAN subnets,DMZ_WEB,"WEB_PORTS (80, 443)",no,LAN to web server
+LAN,2,Pass,TCP,LAN subnets,DMZ_MAIL,"MAIL_PORTS (25, 143)",no,LAN to mail server (controlled relay)
+LAN,3,Block,any,LAN subnets,DMZ subnets,any,YES,Block other LAN to DMZ
+LAN,4,Block,TCP,LAN subnets,any,"SMTP_PORTS (25, 465, 587)",YES,Block direct outbound mail
+LAN,5,Pass,any,LAN subnets,any,any,no,"LAN to Internet, DNS and NTP"
+DMZ,1,Pass,TCP,DMZ_SERVERS,WAZUH,"WAZUH_PORTS (1514, 1515)",no,EXCEPTION: Wazuh agents only
+DMZ,2,Pass,TCP/UDP,DMZ subnets,DMZ address,53,no,DNS from pfSense
+DMZ,3,Pass,UDP,DMZ subnets,DMZ address,123,no,Time from pfSense
+DMZ,4,Pass,ICMP (Echo request),DMZ subnets,DMZ address,-,no,"Ping the gateway, for tests"
+DMZ,5,Block,any,DMZ subnets,LAN subnets,any,YES,Block DMZ to LAN
+DMZ,6,Block,any,DMZ subnets,This Firewall (self),any,YES,Block DMZ to pfSense itself
+DMZ,7,Block,TCP,DMZ subnets,any,"SMTP_PORTS (25, 465, 587)",YES,Block mail leaving the lab
+DMZ,8,Pass,TCP,DMZ subnets,any,"WEB_PORTS (80, 443)",no,Updates over HTTP and HTTPS
+DMZ,9,Pass,TCP/UDP,DMZ subnets,any,53,no,DNS to the outside
+DMZ,10,Block,any,DMZ subnets,any,any,YES,Block everything else from DMZ

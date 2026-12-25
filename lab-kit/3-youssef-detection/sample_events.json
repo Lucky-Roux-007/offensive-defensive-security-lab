@@ -1,0 +1,11 @@
+{"timestamp": "2026-01-01T12:00:05+00:00", "remote_ip": "192.0.2.10", "local_port": 21, "data": "USER test-a"}
+{"timestamp": "2026-01-01T12:00:09+00:00", "remote_ip": "192.0.2.10", "local_port": 22, "data": "SSH-2.0-client"}
+{"timestamp": "2026-01-01T12:10:00+00:00", "remote_ip": "192.0.2.10", "local_port": 80, "data": "GET / HTTP/1.1"}
+{"timestamp": "2026-01-01T12:59:59+00:00", "remote_ip": "192.0.2.10", "local_port": 80, "data": "GET / HTTP/1.1"}
+{"timestamp": "2026-01-01T13:00:00+00:00", "remote_ip": "192.0.2.10", "local_port": 443, "data": ""}
+{"timestamp": "2026-01-01T13:05:00Z", "remote_ip": "192.0.2.20", "local_port": 22, "data": "SSH-2.0-client"}
+{"timestamp": "2026-01-01T13:06:00", "remote_ip": "192.0.2.20", "local_port": 22, "data": ""}
+this line is broken on purpose
+{"timestamp": "2026-01-01T14:00:00+00:00", "remote_ip": "192.0.2.30", "local_port": 21, "data": "USER test-b"}
+{"timestamp": "2026-01-01T14:01:00+00:00", "remote_ip": "192.0.2.30", "data": "no port here"}
+{"timestamp": "2026-01-01T15:30:00+01:00", "remote_ip": "192.0.2.20", "local_port": 22, "data": "SSH-2.0-other"}

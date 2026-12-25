@@ -1,0 +1,13 @@
+from,to,allowed ports,everything else
+WAN,Web 172.16.0.10,"TCP 80, 443",blocked
+WAN,Mail 172.16.0.12,"TCP 25, 143",blocked
+WAN,Honeypot 172.16.0.11,TCP 22,blocked
+WAN,LAN 192.168.50.0/24,none,blocked
+LAN,Web 172.16.0.10,"TCP 80, 443",blocked
+LAN,Mail 172.16.0.12,"TCP 25, 143",blocked
+LAN,Honeypot 172.16.0.11,none,blocked
+LAN,Internet,"all except TCP 25, 465, 587",blocked
+DMZ servers,Wazuh 192.168.50.50,"TCP 1514, 1515",blocked
+DMZ,Rest of LAN,none,blocked
+DMZ,pfSense 172.16.0.1,"UDP/TCP 53, UDP 123, ping",blocked
+DMZ,Internet,"TCP 80, 443; TCP/UDP 53",blocked

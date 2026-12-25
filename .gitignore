@@ -1,0 +1,40 @@
+# Keys, certificates and VPN configuration
+*.key
+*.pem
+*.crt
+*.p12
+lab.conf
+keys/
+ssh_config
+.env
+*password*.txt
+
+# Appliance exports and backups (contain password hashes)
+config.xml
+config-*.xml
+wazuh-install-files.tar
+*.ova
+*.vmdk
+*.vdi
+*.iso
+
+# Logs and captures from real runs
+*.log
+events.json
+*.pcap
+*.pcapng
+# Synthetic sample traffic used by the offline rule test
+!lab-kit/3-youssef-detection/lab-traffic.pcap
+
+# Tool output
+__pycache__/
+*.pyc
+results/
+results-*/
+suricata-test/
+suri-live/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+*.swp

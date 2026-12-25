@@ -1,0 +1,7 @@
+{"timestamp": "2026-12-22T14:36:45.861+00:00", "remote_ip": "10.0.0.5", "remote_port": 37278, "local_port": 22, "service": "ssh", "data": "SSH-2.0-test", "outcome": "ok", "duration_ms": 3, "thread": "client-ssh-37278", "honeypot": "lab-honeypot"}
+Dec 22 14:36:35 suricata[57535]: [1:9000001:1] LAB SIM-TEST marker in HTTP request [Classification: Potential Corporate Privacy Violation] [Priority: 1] {TCP} 192.168.50.30:50000 -> 172.16.0.10:80
+Dec 22 14:36:45 suricata[57535]: [1:2100498:7] GPL ATTACK_RESPONSE id check returned root [Classification: Potentially Bad Traffic] [Priority: 2] {TCP} 172.16.0.10:80 -> 10.0.0.5:44660
+Dec 22 14:35:21 filterlog[34567]: 4,,,1000000103,em0,match,block,in,4,0x0,,64,1234,0,DF,6,tcp,60,10.0.0.5,192.168.50.50,41000,443,0,S,1234567,,64240,,mss;sackOK
+192.168.50.30 - - [22/Dec/2026:14:36:35 +0000] "GET /marker/ok.txt?id=SIM-TEST-001&seq=1&event=fictional-start HTTP/1.1" 200 296 "-" "Python-urllib/3.12"
+192.168.50.30 - - [22/Dec/2026:14:36:30 +0000] "GET /awareness/ HTTP/1.1" 200 1450 "-" "Mozilla/5.0"
+Dec 22 14:36:32 mail postfix/cleanup[6456]: 65794C88CC: warning: header X-Lab-Test: SIM-TEST-001 from unknown[10.0.0.5]; from=<it-support@lab.test> to=<alice@lab.test> proto=ESMTP helo=<kali.lab.test>: lab awareness exercise

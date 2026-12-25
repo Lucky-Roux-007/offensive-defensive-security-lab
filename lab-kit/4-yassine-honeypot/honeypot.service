@@ -1,0 +1,28 @@
+# /etc/systemd/system/honeypot.service
+[Unit]
+Description=Lab TCP honeypot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=honeypot
+Group=honeypot
+ExecStart=/usr/bin/python3 /opt/honeypot/honeypot.py --log /var/log/honeypot/events.json --cert /etc/honeypot/honeypot.crt --key /etc/honeypot/honeypot.key
+Restart=on-failure
+RestartSec=3
+# creates /var/log/honeypot, owned by the honeypot user
+LogsDirectory=honeypot
+LogsDirectoryMode=0750
+UMask=0027
+# the ONLY special right: open ports below 1024 without being root
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

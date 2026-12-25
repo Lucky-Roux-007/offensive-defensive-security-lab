@@ -1,0 +1,78 @@
+<!-- /var/ossec/etc/rules/local_rules.xml
+     Custom rules use IDs from 100000 upwards. Level 0 = grouping only, no alert. -->
+
+<group name="lab,honeypot,">
+  <rule id="100100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="honeypot">^lab-honeypot$</field>
+    <description>Honeypot events grouped.</description>
+  </rule>
+  <rule id="100101" level="5">
+    <if_sid>100100</if_sid>
+    <description>Honeypot: $(remote_ip) connected to port $(local_port) ($(service))</description>
+  </rule>
+  <rule id="100102" level="10" frequency="8" timeframe="60">
+    <if_matched_sid>100101</if_matched_sid>
+    <same_field>remote_ip</same_field>
+    <description>Honeypot: many connections from $(remote_ip) in one minute</description>
+  </rule>
+</group>
+
+<group name="lab,suricata,ids,">
+  <rule id="100110" level="0">
+    <decoded_as>lab-suricata</decoded_as>
+    <description>Suricata alerts from pfSense grouped.</description>
+  </rule>
+  <rule id="100111" level="4">
+    <if_sid>100110</if_sid>
+    <description>Suricata: $(signature) ($(srcip) to $(dstip):$(dstport))</description>
+  </rule>
+  <rule id="100112" level="8">
+    <if_sid>100111</if_sid>
+    <field name="signature">^LAB </field>
+    <description>Suricata lab rule: $(signature) ($(srcip) to $(dstip):$(dstport))</description>
+  </rule>
+</group>
+
+<group name="lab,pfsense,firewall,">
+  <rule id="100120" level="0">
+    <decoded_as>lab-filterlog</decoded_as>
+    <description>pfSense firewall log lines grouped.</description>
+  </rule>
+  <rule id="100121" level="3">
+    <if_sid>100120</if_sid>
+    <action>block</action>
+    <description>pfSense blocked $(srcip) to $(dstip):$(dstport) on $(interface)</description>
+  </rule>
+  <rule id="100122" level="8" frequency="15" timeframe="60" ignore="60">
+    <if_matched_sid>100121</if_matched_sid>
+    <same_source_ip />
+    <description>pfSense blocked many connections from $(srcip)</description>
+  </rule>
+</group>
+
+<group name="lab,simulation,">
+  <rule id="100130" level="8">
+    <if_sid>31100,31108</if_sid>
+    <url>SIM-TEST-</url>
+    <description>Lab simulation: marker received by the web server from $(srcip)</description>
+  </rule>
+  <rule id="100131" level="5">
+    <if_sid>31100,31108</if_sid>
+    <url>/awareness</url>
+    <description>Lab simulation: awareness page opened by $(srcip)</description>
+  </rule>
+  <rule id="100132" level="8">
+    <if_sid>3320</if_sid>
+    <match>X-Lab-Test: SIM-TEST-</match>
+    <description>Lab simulation: awareness e-mail accepted by the mail server</description>
+  </rule>
+</group>
+
+<group name="lab,syscheck,">
+  <rule id="100140" level="8">
+    <if_sid>550,553,554</if_sid>
+    <field name="file">fim-test</field>
+    <description>File integrity: test file $(file) changed</description>
+  </rule>
+</group>

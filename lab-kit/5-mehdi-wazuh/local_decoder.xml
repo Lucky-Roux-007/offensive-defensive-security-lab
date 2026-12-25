@@ -1,0 +1,31 @@
+<!-- /var/ossec/etc/decoders/local_decoder.xml
+     pfSense's default log format has no host name in it, so Wazuh cannot find
+     the program name by itself. These decoders read the raw line instead. -->
+
+<decoder name="lab-suricata">
+  <prematch type="pcre2">^(?:\S+ )?suricata\[\d+\]: \[\d+:\d+:\d+\] </prematch>
+</decoder>
+
+<decoder name="lab-suricata-fields">
+  <parent>lab-suricata</parent>
+  <regex type="pcre2">\[(\d+:\d+:\d+)\] (.+?) \[Classification: ([^\]]*)\] \[Priority: (\d+)\] \{(\w+)\} (\d+\.\d+\.\d+\.\d+):(\d+) -> (\d+\.\d+\.\d+\.\d+):(\d+)</regex>
+  <order>id, signature, classification, ids_priority, protocol, srcip, srcport, dstip, dstport</order>
+</decoder>
+
+<decoder name="lab-filterlog">
+  <prematch type="pcre2">^(?:\S+ )?filterlog\[\d+\]: </prematch>
+</decoder>
+
+<!-- IPv4 TCP and UDP -->
+<decoder name="lab-filterlog-fields">
+  <parent>lab-filterlog</parent>
+  <regex type="pcre2">: (\d*),[^,]*,[^,]*,[^,]*,([^,]+),[^,]*,(\w+),(\w+),4,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,\d+,(tcp|udp),\d+,([\d.]+),([\d.]+),(\d+),(\d+),</regex>
+  <order>id, interface, action, direction, protocol, srcip, dstip, srcport, dstport</order>
+</decoder>
+
+<!-- any other IPv4 protocol, for example ICMP -->
+<decoder name="lab-filterlog-fields">
+  <parent>lab-filterlog</parent>
+  <regex type="pcre2">: (\d*),[^,]*,[^,]*,[^,]*,([^,]+),[^,]*,(\w+),(\w+),4,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,\d+,((?!tcp,|udp,)[^,]+),\d+,([\d.]+),([\d.]+)</regex>
+  <order>id, interface, action, direction, protocol, srcip, dstip</order>
+</decoder>
