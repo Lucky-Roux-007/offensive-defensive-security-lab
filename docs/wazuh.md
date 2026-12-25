@@ -49,7 +49,6 @@ All in [`lab-kit/5-mehdi-wazuh/`](../lab-kit/5-mehdi-wazuh/):
 | `remote-syslog.xml` | Syslog listener restricted to pfSense |
 | `test-lines.txt` | Sample events for `wazuh-logtest` |
 | `netplan-wazuh.yaml` | Fixed address for the solo build stage |
-| `evidence_index.csv` | Template for indexing screenshots |
 
 ## Syslog integration and decoders
 

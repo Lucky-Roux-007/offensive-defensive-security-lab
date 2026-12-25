@@ -29,7 +29,6 @@ All in [`lab-kit/2-yahya-services/`](../lab-kit/2-yahya-services/):
 | `send_awareness.sh` | Sends the single awareness e-mail |
 | `marker.py` | Sends five fictional events |
 | `netplan-web.yaml`, `netplan-mail.yaml` | Fixed addresses for the solo build stage |
-| `event_timeline.csv` | Blank timeline with the expected rule for each step |
 
 ## Installation and configuration
 

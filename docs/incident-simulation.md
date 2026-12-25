@@ -36,7 +36,7 @@ Follow one harmless incident across the lab and answer two questions at each ste
 | 5 | Kali | `nc -w 3 172.16.0.11 22` | 9000002 | 100101, 100112 |
 | 6 | Kali | `nmap -Pn -T4 -p1-100 172.16.0.10` | 9000004 | 100121 or 100122, 100112 |
 
-Use the `http://` address in step 3, or Suricata cannot read the request. The blank form of this timeline is [`event_timeline.csv`](../lab-kit/2-yahya-services/event_timeline.csv).
+Use the `http://` address in step 3, or Suricata cannot read the request.
 
 ## Observations, 24 December 2026
 

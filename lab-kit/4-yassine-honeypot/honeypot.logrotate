@@ -1,0 +1,11 @@
+/var/log/honeypot/events.json {
+    su honeypot honeypot
+    daily
+    maxsize 10M
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 honeypot honeypot
+}

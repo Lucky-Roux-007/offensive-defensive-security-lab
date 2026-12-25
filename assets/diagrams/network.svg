@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" role="img" aria-labelledby="title desc">
+<title id="title">Lab network and WireGuard tunnels</title>
+<desc id="desc">Kali shares a WAN with pfSense. Separate WireGuard tunnels connect the DMZ and LAN hosts to pfSense.</desc>
+<style>
+text {font: 17px 'DejaVu Sans',sans-serif; fill:#edf5ff}
+.label {font:bold 14px 'DejaVu Sans',sans-serif;letter-spacing:2px}
+.addr {font:15px 'DejaVu Sans Mono',monospace;fill:#bed0e6}
+.title {font:bold 22px 'DejaVu Sans',sans-serif}
+</style>
+<rect width="1000" height="400" rx="18" fill="#0c192c"/>
+<g fill="#162941" stroke="#354c65">
+<rect x="24" y="113" width="182" height="174" rx="14"/>
+<rect x="260" y="80" width="256" height="240" rx="14"/>
+<rect x="618" y="18" width="360" height="166" rx="14"/>
+<rect x="618" y="204" width="360" height="178" rx="14"/>
+</g>
+<g fill="none" stroke-width="3">
+<path stroke="#ffaf81" d="M206 200H260"/>
+<path stroke="#58dfc3" d="M516 153H550V102H618"/>
+<path stroke="#80baff" d="M516 247H550V298H618"/>
+</g>
+<text x="44" y="149" class="label" style="fill:#ffaf81">WAN</text>
+<text x="44" y="177" class="addr">10.0.0.0/24</text>
+<text x="44" y="228" class="title">Kali</text>
+<text x="44" y="256" class="addr">10.0.0.5</text>
+<text x="282" y="118" class="label" style="fill:#adc3ff">GATEWAY</text>
+<text x="282" y="155" class="title">pfSense</text>
+<text x="282" y="183">WireGuard · Suricata</text>
+<path d="M282 202H494" stroke="#435973"/>
+<g class="addr">
+<text x="282" y="232" class="addr">WAN     10.0.0.2</text>
+<text x="282" y="260" class="addr">DMZ     172.16.0.1</text>
+<text x="282" y="288" class="addr">LAN     192.168.50.1</text>
+</g>
+<text x="566" y="64" text-anchor="middle" class="addr">UDP</text>
+<text x="566" y="86" text-anchor="middle" class="addr">51820</text>
+<text x="566" y="326" text-anchor="middle" class="addr">UDP</text>
+<text x="566" y="348" text-anchor="middle" class="addr">51821</text>
+<text x="642" y="53" class="label" style="fill:#58dfc3">DMZ</text>
+<text x="642" y="85">Web</text><text x="642" y="118">Honeypot</text><text x="642" y="151">Mail</text>
+<text x="642" y="238" class="label" style="fill:#80baff">LAN</text>
+<text x="642" y="269">Admin</text><text x="642" y="298">Windows</text><text x="642" y="327">Ubuntu</text><text x="642" y="356">Wazuh</text>
+<g text-anchor="end">
+<text class="addr" x="952" y="53">172.16.0.0/24</text>
+<text class="addr" x="952" y="85">172.16.0.10</text><text class="addr" x="952" y="118">172.16.0.11</text><text class="addr" x="952" y="151">172.16.0.12</text>
+<text class="addr" x="952" y="238">192.168.50.0/24</text>
+<text class="addr" x="952" y="269">192.168.50.10</text><text class="addr" x="952" y="298">192.168.50.20</text><text class="addr" x="952" y="327">192.168.50.30</text><text class="addr" x="952" y="356">192.168.50.50</text>
+</g></svg>

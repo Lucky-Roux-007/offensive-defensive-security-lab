@@ -1,2 +1,0 @@
-file name,owner,task code,date and time,source machine,destination,what it proves,report section
-M1_N8_wan-to-lan-blocked.png,Ziad,N8,,Kali 10.0.0.5,Wazuh 192.168.50.50,"EXAMPLE ROW, replace it: WAN cannot reach the LAN",3

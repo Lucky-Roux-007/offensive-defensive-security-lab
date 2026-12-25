@@ -12,7 +12,7 @@
 
 ## The team's 14 validation checks
 
-The checks come from [`test_register.csv`](../lab-kit/3-youssef-detection/test_register.csv), which was not filled in. Results below were assembled from the other evidence.
+Results below were assembled from the available evidence.
 
 | # | Test | Expected result | Observed result | Status | Evidence |
 |---|---|---|---|---|---|

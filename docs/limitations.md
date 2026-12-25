@@ -52,6 +52,6 @@ These were used or described but are not among the provided files, so they are n
 
 - Export sanitized pfSense rule screenshots.
 - Add the missing Ubuntu 26.04 configurations.
-- Rate-limit the honeypot per source and rotate its log.
+- Validate the new per-IP concurrency cap and optional log rotation on the deployed VM.
 - Set a Wazuh enrolment password.
 - Write response playbooks and map the simulation to MITRE ATT&CK.

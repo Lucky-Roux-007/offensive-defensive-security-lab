@@ -7,7 +7,7 @@ Wants=network-online.target
 [Service]
 User=honeypot
 Group=honeypot
-ExecStart=/usr/bin/python3 /opt/honeypot/honeypot.py --log /var/log/honeypot/events.json --cert /etc/honeypot/honeypot.crt --key /etc/honeypot/honeypot.key
+ExecStart=/usr/bin/python3 /opt/honeypot/honeypot.py --per-ip 16 --log /var/log/honeypot/events.json --cert /etc/honeypot/honeypot.crt --key /etc/honeypot/honeypot.key
 Restart=on-failure
 RestartSec=3
 # creates /var/log/honeypot, owned by the honeypot user

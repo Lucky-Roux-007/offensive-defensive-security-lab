@@ -15,6 +15,7 @@ Real ports, in the honeypot VM (started by systemd):
 """
 import argparse
 import json
+import math
 import re
 import signal
 import socket
@@ -94,12 +95,32 @@ def receive(conn, end_marker, deadline):
 
 
 class Honeypot:
-    def __init__(self, ports, log, bind="0.0.0.0", tls=None, timeout=CLIENT_TIMEOUT):
+    def __init__(self, ports, log, bind="0.0.0.0", tls=None, timeout=CLIENT_TIMEOUT, per_ip=0):
         self.ports, self.log, self.bind = ports, log, bind
         self.tls, self.timeout = tls, timeout
         self.slots = threading.BoundedSemaphore(MAX_CLIENTS)
+        self.per_ip = per_ip
+        self.active = {}
+        self.active_lock = threading.Lock()
         self.stopping = threading.Event()
         self.listeners = []
+
+    def reserve(self, ip):
+        with self.active_lock:
+            count = self.active.get(ip, 0)
+            if self.per_ip and count >= self.per_ip:
+                return False
+            if not self.slots.acquire(blocking=False):
+                return False
+            self.active[ip] = count + 1
+            return True
+
+    def release(self, ip):
+        with self.active_lock:
+            self.active[ip] -= 1
+            if not self.active[ip]:
+                del self.active[ip]
+            self.slots.release()
 
     # ---- one thread per client -------------------------------------------
     def handle(self, conn, address, service, port):
@@ -128,21 +149,26 @@ class Honeypot:
         except OSError:
             outcome = "connection_error"
         finally:
-            conn.close()
-            self.log.write({
-                "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
-                "remote_ip": address[0],
-                "remote_port": address[1],
-                "local_port": port,
-                "service": service,
-                "data": clean(data),
-                "outcome": outcome,
-                "duration_ms": int((time.monotonic() - started) * 1000),
-                "thread": threading.current_thread().name,
-                "honeypot": "lab-honeypot",
-            })
-            print(f"[{service}] {address[0]}:{address[1]} -> {port} {outcome}", flush=True)
-            self.slots.release()
+            try:
+                conn.close()
+                self.log.write({
+                    "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                    "remote_ip": address[0],
+                    "remote_port": address[1],
+                    "local_port": port,
+                    "service": service,
+                    "data": clean(data),
+                    "outcome": outcome,
+                    "duration_ms": int((time.monotonic() - started) * 1000),
+                    "thread": threading.current_thread().name,
+                    "honeypot": "lab-honeypot",
+                })
+                print(f"[{service}] {address[0]}:{address[1]} -> {port} {outcome}", flush=True)
+            except OSError as exc:
+                print(f"Client cleanup or logging failed: {exc}", file=sys.stderr)
+            finally:
+                self.release(address[0])
+
 
     # ---- one thread per port ---------------------------------------------
     def listen(self, server, service, port):
@@ -151,14 +177,18 @@ class Honeypot:
                 conn, address = server.accept()     # waits here for the next client
             except OSError:
                 break                               # the socket was closed: we are stopping
-            if not self.slots.acquire(blocking=False):
-                conn.close()                        # too many clients: refuse this one
-                print(f"[{service}] limit of {MAX_CLIENTS} clients reached", flush=True)
+            if not self.reserve(address[0]):
+                conn.close()
                 continue
-            threading.Thread(
-                target=self.handle, args=(conn, address, service, port),
-                name=f"client-{service}-{address[1]}", daemon=True,
-            ).start()
+            try:
+                threading.Thread(
+                    target=self.handle, args=(conn, address, service, port),
+                    name=f"client-{service}-{address[1]}", daemon=True,
+                ).start()
+            except RuntimeError as exc:
+                self.release(address[0])
+                conn.close()
+                print(f"Cannot start worker: {exc}", file=sys.stderr)
             # The loop goes straight back to accept() while that thread works.
 
     def start(self):
@@ -169,6 +199,7 @@ class Honeypot:
                 server.bind((self.bind, port))
             except OSError as exc:
                 sys.exit(f"Cannot use port {port} ({service}): {exc.strerror}")
+            port = server.getsockname()[1]
             server.listen(BACKLOG)
             self.listeners.append(server)
             threading.Thread(target=self.listen, args=(server, service, port),
@@ -193,7 +224,14 @@ def parse_args():
     parser.add_argument("--cert", help="certificate file for HTTPS")
     parser.add_argument("--key", help="private key file for HTTPS")
     parser.add_argument("--timeout", type=float, default=CLIENT_TIMEOUT)
-    return parser.parse_args()
+    parser.add_argument("--per-ip", type=int, default=0,
+                        help="concurrent clients per address across ports (0 disables)")
+    args = parser.parse_args()
+    if args.per_ip < 0 or not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("per-ip must be nonnegative and timeout must be positive and finite")
+    if bool(args.cert) != bool(args.key):
+        parser.error("provide both --cert and --key")
+    return args
 
 
 def main():
@@ -204,7 +242,7 @@ def main():
         tls.load_cert_chain(args.cert, args.key)
     ports = DEV_PORTS if args.dev else REAL_PORTS
     bind = args.bind or ("127.0.0.1" if args.dev else "0.0.0.0")
-    pot = Honeypot(ports, JsonLog(args.log), bind, tls, args.timeout)
+    pot = Honeypot(ports, JsonLog(args.log), bind, tls, args.timeout, args.per_ip)
     finished = threading.Event()
     signal.signal(signal.SIGINT, lambda *_: finished.set())
     signal.signal(signal.SIGTERM, lambda *_: finished.set())

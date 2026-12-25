@@ -53,14 +53,14 @@ The listener accepts, starts a thread, and returns at once to `accept()`:
 
 ```python
 conn, address = server.accept()
-if not self.slots.acquire(blocking=False):
+if not self.reserve(address[0]):
     conn.close()
     continue
 threading.Thread(target=self.handle, args=(conn, address, service, port),
                  name=f"client-{service}-{address[1]}", daemon=True).start()
 ```
 
-(Excerpt; the log message for a refused client is omitted.)
+The excerpt omits worker startup error handling. If startup fails, the listener releases the reservation and closes the socket.
 
 CPython's global interpreter lock lets one thread run Python code at a time. That does not matter much here, because the threads spend their time waiting on the network, and waiting releases the lock.
 
@@ -193,9 +193,12 @@ The sequential server makes everyone wait for the silent client, because it cann
 
 ## Security considerations
 
-- No per-address limit: one source can occupy all 100 slots for up to 30 seconds.
-- If writing the log fails (a full disk, for example), the slot is not released, because the release follows the write.
-- The log is never rotated by the service.
+The [systemd unit](../lab-kit/4-yassine-honeypot/honeypot.service) now limits each IP to 16 concurrent connections across all services. The process limit remains 100. Direct runs default to `--per-ip 0` so the original 50-client loopback benchmark remains possible. Shared NAT addresses also share the limit. These settings limit concurrency, not connection frequency.
+
+The worker returns its slot even when a write fails. The error goes to stderr and the missing event cannot be recovered. Run `make check` from the root to exercise this failure and verify that capacity returns.
+
+The optional [logrotate policy](../lab-kit/4-yassine-honeypot/honeypot.logrotate) belongs in `/etc/logrotate.d/honeypot` on the service VM. It retains seven rotations and checks the 10 MiB threshold when logrotate runs. The writer reopens the file per event. Validate ownership and Wazuh ingestion across a rotation before relying on it. The original lab evidence predates these changes.
+
 - A careful attacker can tell the services are fake.
 - The honeypot shares the DMZ with real servers; a production design would isolate it.
 - For very large numbers of clients, an event loop such as `asyncio` would use less memory than one thread each.
