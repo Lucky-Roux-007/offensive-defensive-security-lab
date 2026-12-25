@@ -183,7 +183,7 @@ class Honeypot:
             try:
                 threading.Thread(
                     target=self.handle, args=(conn, address, service, port),
-                    name=f"client-{service}-{address[1]}", daemon=True,
+                    name=f"client-{service}-{address[1]}", daemon=False,
                 ).start()
             except RuntimeError as exc:
                 self.release(address[0])
